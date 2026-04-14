@@ -1,0 +1,6 @@
+{
+  "name": "Tamansourte Event Pass",
+  "description": "Digital registration and QR pass system for Lycée Qualifiant Tamansourte.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": []
+}

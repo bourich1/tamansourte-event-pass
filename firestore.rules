@@ -1,0 +1,94 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: registrations
+// Document ID: registrationId (UUID/Random)
+// Fields:
+//   - id: string (required) - Unique ID for QR
+//   - name: string (required, max 100) - Full name
+//   - email: string (required, format) - Email
+//   - phone: string (optional) - Phone
+//   - status: string (required, enum: ['pending', 'verified']) - Status
+//   - createdAt: timestamp (required) - Creation time
+//   - verifiedAt: timestamp (optional) - Verification time
+//   - verifiedBy: string (optional) - Admin UID
+//
+// Collection: users
+// Document ID: userId (Auth UID)
+// Fields:
+//   - uid: string (required)
+//   - email: string (required)
+//   - role: string (required, enum: ['admin', 'user'])
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "bourichanouar@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'status', 'createdAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             isValidEmail(data.email) &&
+             data.status in ['pending', 'verified'] &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /registrations/{registrationId} {
+      // Public can create a registration
+      allow create: if isValidRegistration(request.resource.data) && 
+                       request.resource.data.status == 'pending';
+      
+      // Only admins can list or read individual registrations (for scanning)
+      allow read: if isAdmin();
+      allow list: if isAdmin();
+
+      // Only admins can update status to 'verified'
+      allow update: if isAdmin() && 
+                       isValidRegistration(request.resource.data) &&
+                       request.resource.data.status == 'verified' &&
+                       resource.data.status == 'pending' &&
+                       request.resource.data.id == resource.data.id &&
+                       request.resource.data.createdAt == resource.data.createdAt;
+      
+      allow delete: if isAdmin();
+    }
+
+    match /test/connection {
+      allow read: if true;
+    }
+  }
+}

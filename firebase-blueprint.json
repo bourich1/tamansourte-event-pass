@@ -1,0 +1,41 @@
+{
+  "entities": {
+    "Registration": {
+      "title": "Registration",
+      "description": "A user registration for the platform.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique registration ID (used for QR code)" },
+        "name": { "type": "string", "description": "Full name of the registrant" },
+        "email": { "type": "string", "format": "email", "description": "Email address of the registrant" },
+        "phone": { "type": "string", "description": "Phone number of the registrant" },
+        "status": { "type": "string", "enum": ["pending", "verified"], "description": "Verification status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the registration was created" },
+        "verifiedAt": { "type": "string", "format": "date-time", "description": "When the registration was verified" },
+        "verifiedBy": { "type": "string", "description": "UID of the admin who verified this" }
+      },
+      "required": ["id", "name", "email", "status", "createdAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "System user with roles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["admin", "user"] }
+      },
+      "required": ["uid", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/registrations/{registrationId}": {
+      "schema": "Registration",
+      "description": "Collection of all registrations."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "System users and their roles."
+    }
+  }
+}
